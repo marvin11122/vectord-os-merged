@@ -1,0 +1,6 @@
+#include <stdio.h>
+#include <string.h>
+#include "muir.h"
+static void put8(unsigned char **p,unsigned x){*(*p)++=(unsigned char)x;} static void put16(unsigned char **p,unsigned x){memcpy(*p,&x,2);*p+=2;} static void put32(unsigned char **p,unsigned x){memcpy(*p,&x,4);*p+=4;} static void pf(unsigned char **p,float x){memcpy(*p,&x,4);*p+=4;}
+static void tensor(unsigned char **p,unsigned op,unsigned id,const float*a,unsigned n){put8(p,op);put8(p,id);put16(p,n);for(unsigned i=0;i<n;i++)pf(p,a[i]);}
+int main(void){unsigned char buf[2048],*p=buf;put32(&p,MUIR_MAGIC);put16(&p,MUIR_VERSION);put16(&p,0);unsigned char *sz=p;put32(&p,0);unsigned char *body=p;float x[]={1,.5f,-.2f,.8f},w[]={0,.1f,.2f,.3f,.4f,0,.1f,.2f},b[]={.01f,.01f},e[]={.11f,.42f};tensor(&p,MUIR_OP_INPUT,0,x,4);tensor(&p,MUIR_OP_CONST,1,w,8);tensor(&p,MUIR_OP_CONST,2,b,2);put8(&p,MUIR_OP_DENSE);put8(&p,3);put8(&p,0);put8(&p,1);put8(&p,2);put16(&p,4);put16(&p,2);put8(&p,MUIR_OP_RELU);put8(&p,4);put8(&p,3);put8(&p,MUIR_OP_ASSERT_CLOSE);put8(&p,4);put16(&p,2);pf(&p,1e-5f);pf(&p,e[0]);pf(&p,e[1]);put8(&p,MUIR_OP_END);unsigned body_n=(unsigned)(p-body);memcpy(sz,&body_n,4);muir_vm_t vm={0};muir_status_t s=muir_execute(&vm,buf,(size_t)(p-buf));printf("@VECOS:MUIR:OUTPUT:%.6f,%.6f\n",vm.tensors[4].data[0],vm.tensors[4].data[1]);printf("@VECOS:MUIR:%s\n",s==MUIR_OK?"PASS":"FAIL");return s!=MUIR_OK;}

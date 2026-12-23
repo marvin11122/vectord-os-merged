@@ -1,0 +1,10 @@
+build/
+*.iso
+*.img
+*.o
+*.tar.gz
+*.elf
+*.bin
+logs/
+LOOP_LOG.md
+!LOOP_LOG.md

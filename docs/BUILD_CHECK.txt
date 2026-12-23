@@ -1,0 +1,3 @@
+C compile return code: 0
+
+Full ELF/ISO build requires NASM, which is not installed in this execution environment.
