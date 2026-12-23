@@ -53,3 +53,27 @@ build/ directory via `make clean`; no disk formatted; no secrets committed.
 - Ergebnis: BOOT OK (Stage2). Commit: siehe unten.
 - Naechste Schritte (offen): PDPT-Mapping fuer LAPIC, dann Serial-Shell,
   Speicher/Heap-Tests, µIR zur Laufzeit im Kernel aufrufen und messen.
+
+## Round 1 (loop/vecos-full) — Inventar
+- Ziel: alle VecOS-Versionen finden und tabellieren.
+- Orte: vecos-loop (aktiv, BOOT_OK_STAGE2), vectord-os-merged (Git-Repo, main,
+  uncommitted: Serial-Shell+UTF8 in src/kernel/shell.c sofort nutzbar),
+  Downloads/vectord-os-main (75M, ISO+Userland+Desktop-Skripte, nicht gebootet),
+  vecos_src (NASM v3, 65M inkl. 32M-Images), Schreibtisch/ai_daemon (SHM-Tools),
+  vecos_hypervisor (33M-Image), VecOS_Copy_20261220 (Archiv-Kopien).
+- legacy/ (in loop): 65 Dateien — Desktop (VGA-Text), PS/2-Maus, Graphics/VBE,
+  Shell/Userland (32-bit, libc), ATA/AHCI/ext2/VFS, e1000/rtl8139/TCP/IP/DNS,
+  vector_ai/neural_hw. Nicht aktiv gebaut (32-Bit-Annahmen).
+- Entscheidung: aktive x86_64-Basis behalten; Shell/UTF8 aus vectord-os-merged
+  portieren; Desktop/Maus als eigene minimale Portierung (kein Bulk-Link).
+
+## Round 2 (loop/vecos-full) — Serial-Shell + APIC-ID per CPUID
+- Aenderung: shell.c/utf8.c/shell.h/utf8.h aus vectord-os-merged portiert,
+  serial_getc/serial_write_bytes ergaenzt, main ruft shell_run() nach
+  STATUS=SHELL_READY, Makefile C_SRCS erweitert. apic_id() per CPUID statt
+  MMIO-Read (kein Deref der ungemappten LAPIC-Seite mehr).
+- Tests: make/make iso EXIT 0, keine Warnungen. QEMU-Serial-Session:
+  ver/mem/pci/apic/utf8test(15/15 PASS)/echo ok; muir in-kernel:
+  "MUIR status=OK out[0]*1000=110 out[1]*1000=420 MUIR=PASS".
+  Erster Input-Buchstabe ging verloren (Eingabe vor Prompt) - Race, ehrlich notiert.
+- Ergebnis: SHELL_OK. Commit: siehe naechsten Commit auf loop/vecos-full.

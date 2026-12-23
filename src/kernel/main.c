@@ -5,6 +5,7 @@
 #include "vectord/apic.h"
 #include "vectord/memory.h"
 #include "vectord/pci.h"
+#include "vectord/shell.h"
 static void line(const char*n,u64 v){serial_puts(n);serial_putc('=');serial_hex64(v);serial_puts("\r\n");}
 void kernel_main(u32 magic,u32 mbi){
  serial_init();serial_puts("\r\n=== VECTORD OS stage2 x86_64 ===\r\n");
@@ -16,5 +17,7 @@ void kernel_main(u32 magic,u32 mbi){
  apic_init();
  pci_init();
  serial_puts("STATUS=BOOT_OK_STAGE2\r\n");
+ serial_puts("STATUS=SHELL_READY\r\n");
+ shell_run();
  for(;;)__asm__ volatile("hlt");
 }
