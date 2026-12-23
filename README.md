@@ -25,8 +25,9 @@ host), `-m 256M -cpu qemu64`, CD-ROM boot from the GRUB ISO.
 - Serial self-tests pass: `IDT=OK`, `PAGING=OK`, `HEAP_SELFTEST=OK`
   (16 MiB heap), then `STATUS=BOOT_OK_STAGE2` + `STATUS=SHELL_READY`
 - Interactive serial shell (`help`, `ver`, `mem`, `pci`, `apic`, `echo`,
-  `utf8test` 15/15, `muir`, `desktop`) driven over COM1 — proven in a live
-  QEMU serial session (see `LOOP_LOG.md`)
+  `utf8test` 15/15, `muir`, `desktop`, `fs ls/write/cat` on a volatile
+  in-kernel RAMFS: 8 files × 256 bytes, proven overwrite `HalloVecOS`→`Neu123`)
+  driven over COM1 — proven in live QEMU serial sessions (see `LOOP_LOG.md`)
 - µIR runs **in-kernel** via shell command `muir`: `MUIR=PASS`,
   out `110/420` (×1000), **11,775,628 TSC cycles** in that TCG run
   (emulated TSC — compare only qualitatively, not as host timing)
@@ -46,8 +47,9 @@ host), `-m 256M -cpu qemu64`, CD-ROM boot from the GRUB ISO.
 
 ## Not present / not proven in the active kernel
 
-- **No filesystem, no network stack** in the active kernel yet (legacy
-  ATA/ext2/e1000/RTC/etc. under `legacy/` is preserved, **not built/linked**).
+- **No disk filesystem and no network stack** in the active kernel yet —
+  only the volatile RAMFS above. Legacy ATA/ext2/VFS/e1000/TCP under
+  `legacy/` is preserved, **not built/linked** (32-bit assumptions).
   There is also no userspace/process model — the shell is a kernel serial
   interpreter, and `desktop` is a VGA **text-mode** surface, not the legacy
   VBE framebuffer desktop (not ported; no FPS metric is claimed — redraw is
