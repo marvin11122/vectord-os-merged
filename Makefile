@@ -4,7 +4,7 @@ BUILD := build
 CFLAGS := -m64 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -mno-red-zone -mcmodel=kernel -nostdlib -Wall -Wextra -Werror -O2 -Iinclude
 ASFLAGS := -m64 -ffreestanding -fno-pie -fno-pic -c
 LDFLAGS := -m elf_x86_64 -nostdlib -T src/arch/x86_64/linker.ld
-C_SRCS := src/kernel/main.c src/kernel/serial.c src/kernel/idt.c src/kernel/apic.c src/kernel/memory.c src/kernel/pci.c src/kernel/utf8.c src/kernel/shell.c
+C_SRCS := src/kernel/main.c src/kernel/serial.c src/kernel/idt.c src/kernel/apic.c src/kernel/memory.c src/kernel/pci.c src/kernel/utf8.c src/kernel/shell.c src/kernel/drivers.c src/kernel/desktop.c
 AI_SRCS := src/kernel/ai/muir_vm.c src/kernel/ai/dense_ref.c
 AI_OBJS := $(BUILD)/ai_muir_vm.o $(BUILD)/ai_dense_ref.o
 C_OBJS := $(patsubst src/kernel/%.c,$(BUILD)/%.o,$(C_SRCS))

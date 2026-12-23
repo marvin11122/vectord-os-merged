@@ -77,3 +77,28 @@ build/ directory via `make clean`; no disk formatted; no secrets committed.
   "MUIR status=OK out[0]*1000=110 out[1]*1000=420 MUIR=PASS".
   Erster Input-Buchstabe ging verloren (Eingabe vor Prompt) - Race, ehrlich notiert.
 - Ergebnis: SHELL_OK. Commit: siehe naechsten Commit auf loop/vecos-full.
+
+## Round 3 (loop/vecos-full) — PIT, PS/2, VGA-Text-Desktop, Screenshot
+- Aenderung: drivers.c (PIT 100 Hz polling, PS/2-Kbd Set-1 polling,
+  PS/2-Maus polling), desktop.c (VGA-Text-Fenster/Taskbar/Uhr/Zeiger),
+  Shell-Befehl desktop. Erster Build scheiterte an -Werror=misleading-indentation
+  (gefixt). Screenshot per QEMU-Monitor screendump (720x400, 6 Farben):
+  Fenster "VECTORD OS stage3 - VGA text desktop", Taskbar, Mauszeiger nach
+  mouse_move bei Zelle 79,24. Gespeichert als docs/vecos-desktop.png.
+- Bug ehrlich: mouse_poll schluckte Keyboard-Bytes (gleicher Port) ->
+  sendkey q wirkte nicht. Fix: mouse_poll fasst nur Aux-Bytes an.
+  Danach: sendkey q -> DESKTOP=QUIT, zurueck in der Shell (ver ok).
+  Zusaetzlich Serial-q als Quit (Test-Komfort, dokumentiert).
+- Ergebnis: DESKTOP_OK (Textmodus, kein VBE-Framebuffer; FPS nicht gemessen,
+  Redraw poll-getrieben bei Maus/Timer-Aenderung).
+
+## Round 4 (loop/vecos-full) — µIR-Latenz im Kernel + README/Benchmark
+- Aenderung: run_muir misst TSC-Zyklen um muir_execute (rdtsc), Ausgabe
+  "MUIR cycles=11775628" in einem TCG-Lauf (emulierte TSC, nur qualitativ).
+- Benchmarks (echte Laeufe): Boot bis SHELL_READY 0.954/0.930/0.971 s (3x);
+  muir in-kernel PASS out 110/420; Host-muirstest Median 0.827 ms (Runde 3 loop/vecos).
+- README: nur Bewiesenes (Shell, Desktop+Screenshot, muir in-kernel),
+  Grenzen: kein FS/Netz/Userspace, Timer polling statt IRQ, LAPIC nur CPUID,
+  kein VBE-Desktop, -kernel-PVH-Limit.
+- Ergebnis: alle geforderten Kernfunktionen gebootet+bewiesen ausser
+  Dateisystem (legacy ext2/VFS nicht portiert - offener Punkt).

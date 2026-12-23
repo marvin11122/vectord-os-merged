@@ -5,6 +5,7 @@
 #include "vectord/pci.h"
 #include "vectord/apic.h"
 #include "vectord/shell.h"
+#include "vectord/desktop.h"
 #include "ai/muir.h"
 
 static u8 linebuf[256];
@@ -171,7 +172,13 @@ static void run_muir(void)
     u8 *raw = (u8 *)&vm;
     for (usize i = 0; i < sizeof vm; i++) raw[i] = 0;
 
+    u32 lo1, hi1, lo2, hi2;
+    __asm__ volatile("rdtsc" : "=a"(lo1), "=d"(hi1));
     muir_status_t st = muir_execute(&vm, mprog, mlen);
+    __asm__ volatile("rdtsc" : "=a"(lo2), "=d"(hi2));
+    serial_puts("MUIR cycles=");
+    serial_dec((u64)((((u64)hi2 << 32) | lo2) - (((u64)hi1 << 32) | lo1)));
+    serial_puts("\r\n");
     serial_puts("MUIR status=");
     serial_puts(muir_status_string(st));
     serial_puts("\r\n");
@@ -264,6 +271,7 @@ static void print_help(void)
     puts_crlf("  apic      reinitialise/report local APIC");
     puts_crlf("  muir      run embedded Dense/ReLU/Add program in-kernel");
     puts_crlf("  utf8test  run embedded UTF-8 stress cases");
+    puts_crlf("  desktop   VGA text desktop (mouse, q quits)");
     puts_crlf("  echo TEXT echo argument bytes + hex + UTF-8 report");
 }
 
@@ -287,6 +295,8 @@ static void dispatch(const u8 *line, usize len)
         run_muir();
     } else if (bytes_eq(line, "utf8test", len)) {
         run_utf8test();
+    } else if (bytes_eq(line, "desktop", len)) {
+        desktop_run();
     } else if (starts_with(line, len, "echo ")) {
         const u8 *arg = line + 5;
         usize arglen = len - 5;

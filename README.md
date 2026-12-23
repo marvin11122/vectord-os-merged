@@ -23,7 +23,19 @@ host), `-m 256M -cpu qemu64`, CD-ROM boot from the GRUB ISO.
 - ISO boots via GRUB to `STATUS=BOOT_OK_STAGE2` on the serial log in
   **0.93–0.99 s** (3 runs, host process start to that line)
 - Serial self-tests pass: `IDT=OK`, `PAGING=OK`, `HEAP_SELFTEST=OK`
-  (16 MiB heap at `0x113000`)
+  (16 MiB heap), then `STATUS=BOOT_OK_STAGE2` + `STATUS=SHELL_READY`
+- Interactive serial shell (`help`, `ver`, `mem`, `pci`, `apic`, `echo`,
+  `utf8test` 15/15, `muir`, `desktop`) driven over COM1 — proven in a live
+  QEMU serial session (see `LOOP_LOG.md`)
+- µIR runs **in-kernel** via shell command `muir`: `MUIR=PASS`,
+  out `110/420` (×1000), **11,775,628 TSC cycles** in that TCG run
+  (emulated TSC — compare only qualitatively, not as host timing)
+- VGA text-mode desktop (`desktop` shell command): window, taskbar, clock
+  field, PS/2 mouse cursor (polling), PS/2 keyboard quit (`q`, proven via
+  QEMU `sendkey`), serial `q` also quits. Screenshot:
+  [`docs/vecos-desktop.png`](docs/vecos-desktop.png) (QEMU screendump,
+  720×400, mouse moved to cell 79,24 via monitor `mouse_move`)
+- Boot time to `SHELL_READY`: **0.93–0.97 s** (3 runs, this host, TCG)
 - PCI enumeration finds 6 devices (440FX/PIIX3/IDE/ISA/VGA/e1000-class NIC:
   `8086:1237`, `8086:7000`, `8086:7010`, `8086:7113`, `1234:1111`, `8086:100E`)
 - µIR vector module (`src/kernel/ai/muir_vm.c` + `dense_ref.c`): host-side
@@ -34,13 +46,15 @@ host), `-m 256M -cpu qemu64`, CD-ROM boot from the GRUB ISO.
 
 ## Not present / not proven in the active kernel
 
-- **No shell, no filesystem, no network stack** in the active kernel
-  (`src/kernel/main.c` prints diagnostics and halts). Legacy code under
-  `legacy/` (ATA/ext2/e1000/RTC/etc.) is preserved for staged migration and
-  is **not built or linked**.
-- **LAPIC is not usable yet**: APIC base `0xFEE00000` lies outside the 1 GiB
-  identity map; boot prints `APIC=UNMAPPED_MMIO` and skips the read instead
-  of faulting. A PDPT entry for the LAPIC page is the next fix.
+- **No filesystem, no network stack** in the active kernel yet (legacy
+  ATA/ext2/e1000/RTC/etc. under `legacy/` is preserved, **not built/linked**).
+  There is also no userspace/process model — the shell is a kernel serial
+  interpreter, and `desktop` is a VGA **text-mode** surface, not the legacy
+  VBE framebuffer desktop (not ported; no FPS metric is claimed — redraw is
+  poll-driven on mouse/timer change).
+- **Timer is polling PIT, no IRQ routing yet**; LAPIC discovery is CPUID-only
+  (`APIC=OK ... id=0`): the `0xFEE00000` MMIO page is outside the 1 GiB
+  identity map and is never dereferenced. A PDPT entry for it is the next fix.
 - `-kernel` boot does **not** work with QEMU 10 ("Error loading uncompressed
   kernel without PVH ELF Note") — boot the GRUB ISO (`make iso`) instead.
 - No VMX-root, SMM or Intel-ME execution is claimed; the kernel performs no
@@ -64,6 +78,8 @@ host), `-m 256M -cpu qemu64`, CD-ROM boot from the GRUB ISO.
     make
     make iso
     qemu-system-x86_64 -cdrom build/vectord.iso -boot d -m 256M -cpu qemu64 -serial file:boot-serial.log -display none -no-reboot
+    # interactive shell + desktop (serial stdio):
+    printf '\ndesktop\n' | qemu-system-x86_64 -cdrom build/vectord.iso -boot d -m 256M -cpu qemu64 -serial stdio -display none -no-reboot
 
 Host µIR test:
 
