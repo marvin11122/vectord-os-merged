@@ -45,8 +45,11 @@ _start:
     jz fail32
 
     mov %cr4, %eax
-    or $(1<<5), %eax
+    or $((1<<5)|(1<<9)|(1<<10)), %eax   /* PAE | OSFXSR | OSXMMEXCPT: SSE im Kernel erlaubt */
     mov %eax, %cr4
+    mov %cr0, %eax
+    and $-5, %eax                       /* CR0.EM=0, damit SSE/FPU-Befehle nicht #UD ausloesen */
+    mov %eax, %cr0
 
     mov $pdpt, %eax
     or $3, %eax

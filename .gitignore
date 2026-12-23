@@ -8,3 +8,8 @@ build/
 logs/
 LOOP_LOG.md
 !LOOP_LOG.md
+*.log
+build-serial.log
+boot-serial.log
+qemu-debug.log
+boot-qemu.err

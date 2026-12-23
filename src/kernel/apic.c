@@ -11,7 +11,9 @@ int apic_init(void){
  u64 base=rdmsr(APIC_BASE_MSR);
  if(!(base&APIC_ENABLE)){serial_puts("APIC=DISABLED_BY_FIRMWARE\r\n");return 0;}
  u64 pa=base&0xFFFFF000ULL;
- /* Clean baseline identity-maps the first 1 GiB, including the usual LAPIC MMIO page. */
+ /* Boot identity-maps only the first 1 GiB. LAPIC MMIO (0xFEE00000) lies outside:
+    do not dereference it (would page-fault) until a PDPT entry for it exists. */
+ if(pa>=0x40000000ULL){serial_puts("APIC=UNMAPPED_MMIO base=");serial_hex64(pa);serial_puts("\r\n");return 0;}
  lapic=(volatile u32*)(uptr)pa;
  serial_puts("APIC=OK base=");serial_hex64(pa);serial_puts(" id=");serial_dec(apic_id());serial_puts("\r\n");
  return 1;
