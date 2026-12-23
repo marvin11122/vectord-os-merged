@@ -102,3 +102,11 @@ build/ directory via `make clean`; no disk formatted; no secrets committed.
   kein VBE-Desktop, -kernel-PVH-Limit.
 - Ergebnis: alle geforderten Kernfunktionen gebootet+bewiesen ausser
   Dateisystem (legacy ext2/VFS nicht portiert - offener Punkt).
+
+## Round 5 (loop/vecos-full) — RAMFS in der Shell
+- Aenderung: fs ls/write/cat (In-Kernel-RAMFS, 8 Dateien x 256 Bytes, volatil).
+  Erster Lauf: cat fand Datei nicht (cstrlen auf nicht-terminierter Slice);
+  Fix: manueller Byte-Vergleich in ramfs_find.
+- Tests: write notiz HalloVecOS -> ls files=1 bytes=10 -> cat = HalloVecOS;
+  overwrite mit Neu123 -> cat = Neu123. Keine Warnungen (-Werror).
+- Grenze ehrlich: kein ext2/VFS/Disk-Zugriff; legacy ext2/vfs bleiben unportiert.

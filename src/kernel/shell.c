@@ -273,6 +273,78 @@ static void print_help(void)
     puts_crlf("  utf8test  run embedded UTF-8 stress cases");
     puts_crlf("  desktop   VGA text desktop (mouse, q quits)");
     puts_crlf("  echo TEXT echo argument bytes + hex + UTF-8 report");
+    puts_crlf("  fs ls|write NAME TEXT|cat NAME  in-kernel RAMFS (volatile)");
+}
+
+/* ---- RAMFS: tiny in-kernel file table (no disk, volatile) ---- */
+#define RAMFS_MAX_FILES 8
+#define RAMFS_NAME_MAX 24
+#define RAMFS_DATA_MAX 256
+static char ramfs_names[RAMFS_MAX_FILES][RAMFS_NAME_MAX];
+static u8 ramfs_data[RAMFS_MAX_FILES][RAMFS_DATA_MAX];
+static usize ramfs_len[RAMFS_MAX_FILES];
+static int ramfs_count;
+
+static int ramfs_find(const char *name, usize nlen)
+{
+    for (int i = 0; i < ramfs_count; i++) {
+        if (cstrlen(ramfs_names[i]) != nlen) continue;
+        int eq = 1;
+        for (usize k = 0; k < nlen; k++)
+            if ((u8)ramfs_names[i][k] != (u8)name[k]) { eq = 0; break; }
+        if (eq) return i;
+    }
+    return -1;
+}
+static void ramfs_cmd(const u8 *line, usize len)
+{
+    /* fs ls | fs write NAME TEXT... | fs cat NAME */
+    if (bytes_eq(line, "fs ls", len)) {
+        serial_puts("FS files=");
+        serial_dec((u64)ramfs_count);
+        serial_puts("\r\n");
+        for (int i = 0; i < ramfs_count; i++) {
+            serial_puts("  ");
+            serial_puts(ramfs_names[i]);
+            serial_puts(" bytes=");
+            serial_dec((u64)ramfs_len[i]);
+            serial_puts("\r\n");
+        }
+        return;
+    }
+    if (starts_with(line, len, "fs write ")) {
+        const u8 *p = line + 9; usize rem = len - 9, nl = 0;
+        while (nl < rem && p[nl] != ' ') nl++;
+        if (!nl || nl >= RAMFS_NAME_MAX) { puts_crlf("ERR fs write needs name<24"); return; }
+        int idx = ramfs_find((const char *)p, nl);
+        if (idx < 0) {
+            if (ramfs_count >= RAMFS_MAX_FILES) { puts_crlf("ERR fs full"); return; }
+            idx = ramfs_count++;
+            for (usize i = 0; i < nl; i++) ramfs_names[idx][i] = (char)p[i];
+            ramfs_names[idx][nl] = '\0';
+        }
+        const u8 *data = p + nl + (nl < rem ? 1 : 0);
+        usize dlen = rem - nl - (nl < rem ? 1 : 0);
+        if (dlen > RAMFS_DATA_MAX) dlen = RAMFS_DATA_MAX;
+        for (usize i = 0; i < dlen; i++) ramfs_data[idx][i] = data[i];
+        ramfs_len[idx] = dlen;
+        puts_crlf("FS wrote=");
+        serial_puts(ramfs_names[idx]);
+        serial_puts("\r\n");
+        return;
+    }
+    if (starts_with(line, len, "fs cat ")) {
+        const u8 *p = line + 7; usize nl = len - 7;
+        int idx = ramfs_find((const char *)p, nl);
+        if (idx < 0) { puts_crlf("ERR fs cat: not found"); return; }
+        serial_puts("FS ");
+        serial_puts(ramfs_names[idx]);
+        serial_puts("=");
+        serial_write_bytes(ramfs_data[idx], ramfs_len[idx]);
+        serial_puts("\r\n");
+        return;
+    }
+    puts_crlf("ERR usage: fs ls | fs write NAME TEXT | fs cat NAME");
 }
 
 static void dispatch(const u8 *line, usize len)
@@ -297,6 +369,8 @@ static void dispatch(const u8 *line, usize len)
         run_utf8test();
     } else if (bytes_eq(line, "desktop", len)) {
         desktop_run();
+    } else if (starts_with(line, len, "fs")) {
+        ramfs_cmd(line, len);
     } else if (starts_with(line, len, "echo ")) {
         const u8 *arg = line + 5;
         usize arglen = len - 5;
